@@ -1,0 +1,10 @@
+node_modules/
+.cache/
+.benchmark.lock/
+dist/
+artifacts/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example

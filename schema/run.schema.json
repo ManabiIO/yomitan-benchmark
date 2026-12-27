@@ -1,0 +1,950 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://manabiio.github.io/yomitan-benchmark/schema/run.schema.json",
+  "title": "Yomitan Benchmarks import and first data lookup run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "createdAt",
+    "contributor",
+    "hardware",
+    "os",
+    "source",
+    "dataset",
+    "protocol",
+    "results"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "enum": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{5,95}$"
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    "contributor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/text"
+        },
+        "github": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"
+        },
+        "kind": {
+          "enum": [
+            "community",
+            "github-actions",
+            "local"
+          ]
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "cpu",
+        "logicalCores",
+        "memoryBytes",
+        "architecture"
+      ],
+      "properties": {
+        "label": {
+          "$ref": "#/definitions/text"
+        },
+        "cpu": {
+          "$ref": "#/definitions/text"
+        },
+        "logicalCores": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "availableCores": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 16384
+        },
+        "memoryBytes": {
+          "$ref": "#/definitions/positiveInteger"
+        },
+        "memoryLimitBytes": {
+          "$ref": "#/definitions/positiveInteger"
+        },
+        "architecture": {
+          "enum": [
+            "arm64",
+            "x64",
+            "ia32",
+            "arm",
+            "riscv64",
+            "ppc64",
+            "s390x"
+          ]
+        },
+        "storage": {
+          "$ref": "#/definitions/text"
+        },
+        "virtualization": {
+          "enum": [
+            "physical",
+            "virtual-machine",
+            "container",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "os": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "release"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/text"
+        },
+        "release": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suiteCommit"
+      ],
+      "properties": {
+        "suiteCommit": {
+          "$ref": "#/definitions/commit"
+        },
+        "evidenceVersion": {
+          "const": 5
+        },
+        "workflowUrl": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]+$"
+        }
+      }
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "revision",
+        "sha256",
+        "bytes",
+        "termCount",
+        "sourceUrl"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,79}$"
+        },
+        "name": {
+          "$ref": "#/definitions/text"
+        },
+        "revision": {
+          "$ref": "#/definitions/text"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "$ref": "#/definitions/positiveInteger"
+        },
+        "termCount": {
+          "$ref": "#/definitions/positiveInteger"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/releases/download/[^\\s?#]+$"
+        }
+      }
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "iterations",
+        "warmups",
+        "orderSeed",
+        "headless",
+        "cachePolicy"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "import-v1",
+            "import-first-lookup-v2",
+            "import-first-definition-v3",
+            "import-first-definition-storage-v4",
+            "import-first-definition-storage-v5"
+          ]
+        },
+        "browser": {
+          "enum": [
+            "chromium",
+            "firefox"
+          ]
+        },
+        "lookupTerm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "\\S"
+        },
+        "expectedExpression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "\\S"
+        },
+        "settleMs": {
+          "const": 5000
+        },
+        "storageMetric": {
+          "const": "targeted-persistent-bytes-v1"
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "warmups": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "orderSeed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "headless": {
+          "type": "boolean"
+        },
+        "cachePolicy": {
+          "const": "fresh-database-warm-os-cache"
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project",
+          "revision",
+          "version",
+          "runtime",
+          "status",
+          "samples",
+          "notes"
+        ],
+        "properties": {
+          "project": {
+            "enum": [
+              "hoshidicts",
+              "yomitan",
+              "manabitan",
+              "owotan",
+              "hachidori"
+            ]
+          },
+          "revision": {
+            "$ref": "#/definitions/commit"
+          },
+          "version": {
+            "$ref": "#/definitions/text"
+          },
+          "artifactSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "runtime": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/definitions/text"
+              },
+              "version": {
+                "$ref": "#/definitions/text"
+              },
+              "automation": {
+                "$ref": "#/definitions/firefoxAutomation"
+              }
+            }
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "failed",
+              "unavailable"
+            ]
+          },
+          "samples": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "iteration",
+                "durationMs",
+                "verified",
+                "termCount"
+              ],
+              "properties": {
+                "iteration": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "durationMs": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 3600000
+                },
+                "settleDurationMs": {
+                  "type": "number",
+                  "minimum": 5000,
+                  "maximum": 60000
+                },
+                "storageBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000000000
+                },
+                "firstLookupMs": {
+                  "$ref": "#/definitions/duration"
+                },
+                "importAndFirstLookupMs": {
+                  "$ref": "#/definitions/duration"
+                },
+                "verified": {
+                  "const": true
+                },
+                "termCount": {
+                  "$ref": "#/definitions/positiveInteger"
+                },
+                "storageStatus": {
+                  "enum": [
+                    "measured",
+                    "unavailable"
+                  ]
+                },
+                "storageUnavailableReason": {
+                  "enum": [
+                    "background-optimization-completion-unobservable",
+                    "adapter-storage-api-unavailable",
+                    "storage-quiescence-unavailable",
+                    "native-dictionary-bytes-unavailable"
+                  ]
+                },
+                "storageBaselineBytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000000
+                },
+                "storageFinalBytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000000
+                }
+              }
+            }
+          },
+          "notes": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            }
+          },
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "protocol": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "const": "import-v1"
+              },
+              "browser": {
+                "const": "chromium"
+              },
+              "lookupTerm": false
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "samples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "firstLookupMs": false,
+                      "importAndFirstLookupMs": false,
+                      "settleDurationMs": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "protocol": {
+            "type": "object",
+            "required": [
+              "lookupTerm"
+            ],
+            "properties": {
+              "id": {
+                "enum": [
+                  "import-first-lookup-v2",
+                  "import-first-definition-v3",
+                  "import-first-definition-storage-v4",
+                  "import-first-definition-storage-v5"
+                ]
+              },
+              "lookupTerm": {
+                "type": "string"
+              }
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "status": {
+                        "const": "unavailable"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "artifactSha256": false
+                    }
+                  },
+                  "else": {
+                    "required": [
+                      "artifactSha256"
+                    ],
+                    "properties": {
+                      "artifactSha256": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              ],
+              "properties": {
+                "samples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "firstLookupMs",
+                      "importAndFirstLookupMs"
+                    ],
+                    "properties": {
+                      "firstLookupMs": {
+                        "$ref": "#/definitions/duration"
+                      },
+                      "importAndFirstLookupMs": {
+                        "$ref": "#/definitions/duration"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 3
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "protocol": {
+            "type": "object",
+            "required": [
+              "expectedExpression",
+              "settleMs"
+            ],
+            "properties": {
+              "id": {
+                "const": "import-first-definition-v3"
+              },
+              "expectedExpression": {
+                "type": "string"
+              },
+              "settleMs": {
+                "const": 5000
+              },
+              "warmups": {
+                "const": 0
+              }
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "samples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "settleDurationMs"
+                    ],
+                    "properties": {
+                      "settleDurationMs": {
+                        "type": "number",
+                        "minimum": 5000,
+                        "maximum": 60000
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "schemaVersion": {
+              "enum": [
+                1,
+                2
+              ]
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "protocol": {
+              "type": "object",
+              "properties": {
+                "expectedExpression": false,
+                "settleMs": false,
+                "storageMetric": false
+              }
+            },
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "samples": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "settleDurationMs": false,
+                        "storageBytes": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "protocol": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "const": "import-first-lookup-v2"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schemaVersion": {
+            "const": 4
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "protocol": {
+            "type": "object",
+            "required": [
+              "storageMetric"
+            ],
+            "properties": {
+              "id": {
+                "enum": ["import-first-definition-storage-v4", "import-first-definition-storage-v5"]
+              },
+              "storageMetric": {
+                "const": "targeted-persistent-bytes-v1"
+              },
+              "warmups": {
+                "const": 0
+              }
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "samples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "storageStatus"
+                    ],
+                    "properties": {
+                      "storageBytes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000000
+                      },
+                      "storageStatus": {
+                        "enum": [
+                          "measured",
+                          "unavailable"
+                        ]
+                      },
+                      "storageUnavailableReason": {
+                        "enum": [
+                          "background-optimization-completion-unobservable",
+                          "adapter-storage-api-unavailable",
+                          "storage-quiescence-unavailable",
+                          "native-dictionary-bytes-unavailable"
+                        ]
+                      },
+                      "storageBaselineBytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                      },
+                      "storageFinalBytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                      }
+                    },
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "storageStatus": {
+                              "const": "measured"
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "storageBytes"
+                          ],
+                          "properties": {
+                            "storageUnavailableReason": false,
+                            "storageBaselineBytes": false,
+                            "storageFinalBytes": false,
+                            "storageBytes": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000000000
+                            }
+                          }
+                        },
+                        "else": {
+                          "required": [
+                            "storageUnavailableReason"
+                          ],
+                          "properties": {
+                            "storageBytes": false,
+                            "storageUnavailableReason": {
+                              "enum": [
+                                "background-optimization-completion-unobservable",
+                                "adapter-storage-api-unavailable",
+                                "storage-quiescence-unavailable",
+                                "native-dictionary-bytes-unavailable"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": [
+                            "storageFinalBytes"
+                          ],
+                          "properties": {
+                            "storageFinalBytes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000000000
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "storageBaselineBytes",
+                            "storageFinalBytes"
+                          ],
+                          "properties": {
+                            "storageBaselineBytes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000000000
+                            },
+                            "storageFinalBytes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000000000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": [
+                            "storageBaselineBytes"
+                          ],
+                          "properties": {
+                            "storageBaselineBytes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000000000
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": [
+                            "storageFinalBytes"
+                          ],
+                          "properties": {
+                            "storageFinalBytes": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000000000
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "protocol": {
+            "type": "object",
+            "properties": {
+              "storageMetric": false
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "samples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "storageBytes": false,
+                      "storageStatus": false,
+                      "storageUnavailableReason": false,
+                      "storageBaselineBytes": false,
+                      "storageFinalBytes": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "firefoxAutomation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "library",
+        "libraryVersion",
+        "driver",
+        "driverVersion",
+        "driverSha256",
+        "executableSha256",
+        "browserBuildId",
+        "profileStrategy",
+        "preferences"
+      ],
+      "properties": {
+        "library": {
+          "const": "selenium-webdriver"
+        },
+        "libraryVersion": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "driver": {
+          "const": "geckodriver"
+        },
+        "driverVersion": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "driverSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "executableSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "browserBuildId": {
+          "type": "string",
+          "pattern": "^[0-9]{14}$"
+        },
+        "profileStrategy": {
+          "const": "in-place-temporary-addon-reinstall"
+        },
+        "preferences": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extensions.webextensions.keepStorageOnUninstall",
+            "extensions.webextensions.keepUuidOnUninstall"
+          ],
+          "properties": {
+            "extensions.webextensions.keepStorageOnUninstall": {
+              "const": true
+            },
+            "extensions.webextensions.keepUuidOnUninstall": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+    "duration": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 3600000
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "\\S"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+[
+  {
+    "id": "jmdict-en-2026-02-16",
+    "name": "JMdict · English",
+    "revision": "JMdict.2026-02-16",
+    "sha256": "8f9da0f127741294f4ac8e61771b4cae3bf0228a29f45137287776325062d232",
+    "bytes": 15185626,
+    "termCount": 516376,
+    "sourceUrl": "https://github.com/yomidevs/jmdict-yomitan/releases/download/2026-02-16/JMdict_english.zip",
+    "expectedTitle": "JMdict [2026-02-16]",
+    "probe": { "term": "日本", "expression": "日本" },
+    "pairedProbe": { "term": "日本", "expression": "日本" },
+    "singleKanjiProbe": { "term": "遠", "expression": "遠" },
+    "license": "CC-BY-SA-4.0",
+    "attributionUrl": "https://www.edrdg.org/edrdg/licence.html"
+  },
+  {
+    "id": "jmnedict-2026-02-16",
+    "name": "JMnedict · Proper names",
+    "revision": "JMnedict.2026-02-16",
+    "sha256": "bf35e0b5d5f67fcf5e0a00744cad7f077abf51b613ae2e09c1701022ee537131",
+    "bytes": 11408293,
+    "termCount": 667237,
+    "sourceUrl": "https://github.com/yomidevs/jmdict-yomitan/releases/download/2026-02-16/JMnedict.zip",
+    "expectedTitle": "JMnedict [2026-02-16]",
+    "probe": { "term": "大阪府", "expression": "大阪府" },
+    "pairedProbe": { "term": "日本", "expression": "日本" },
+    "singleKanjiProbe": { "term": "遠", "expression": "遠" },
+    "license": "CC-BY-SA-4.0",
+    "attributionUrl": "https://www.edrdg.org/edrdg/licence.html"
+  },
+  {
+    "id": "jitendex-2026-10-03",
+    "name": "Jitendex",
+    "revision": "2026.10.03.0",
+    "sha256": "e914c76596220dffc6ee0c069cd05992f03adb2988c12c3cebe817a3ac271356",
+    "bytes": 38831822,
+    "termCount": 436555,
+    "sourceUrl": "https://github.com/stephenmk/stephenmk.github.io/releases/download/2026.10.03.0/jitendex-yomitan.zip",
+    "expectedTitle": "Jitendex.org [2026-10-03]",
+    "probe": { "term": "日本", "expression": "日本" },
+    "pairedProbe": { "term": "日本", "expression": "日本" },
+    "singleKanjiProbe": { "term": "遠", "expression": "遠" },
+    "license": "CC-BY-SA-4.0",
+    "attributionUrl": "https://jitendex.org/"
+  },
+  {
+    "id": "vndb-characters-1-0-0",
+    "name": "VNDB Characters by Bee",
+    "revision": "395525135651",
+    "sha256": "da5baed5332761513dcef8d0b07ad0d9201cdd7f37831dea37e7162994ec3792",
+    "bytes": 291705969,
+    "termCount": 6648310,
+    "sourceUrl": "https://github.com/bee-san/VNDB-Character-Names-by-Bee/releases/download/1.0.0/vndb_characters_by_bee.zip",
+    "expectedTitle": "VNDB Characters by Bee",
+    "probe": { "term": "日本", "expression": "日本" },
+    "pairedProbe": { "term": "日本", "expression": "日本" },
+    "singleKanjiProbe": { "term": "遠", "expression": "遠" },
+    "attributionUrl": "https://github.com/bee-san/VNDB-Character-Names-by-Bee"
+  }
+]

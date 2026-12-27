@@ -1,0 +1,168 @@
+name: Run import benchmarks
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: Locked dictionary to import
+        type: choice
+        default: jmdict-en-2026-02-16
+        options: [jmdict-en-2026-02-16, jmnedict-2026-02-16, jitendex-2026-10-03, vndb-characters-1-0-0]
+      projects:
+        description: Projects to measure
+        type: choice
+        default: all
+        options: [all, hoshidicts, yomitan, manabitan, owotan, hachidori, hoshidicts-manabitan, hachidori-manabitan]
+      browser:
+        description: Browser for the four extensions
+        type: choice
+        default: chromium
+        options: [chromium, firefox]
+      smoke:
+        description: One import per project; cannot be published
+        type: boolean
+        default: false
+      iterations:
+        description: Measured imports per project (3–30)
+        type: number
+        default: 5
+      manabitan_revision:
+        description: Reviewed public Manabitan commit SHA
+        type: string
+        required: false
+        default: ''
+      baseline_revision:
+        description: Exact stock Manabitan commit for an alternating revision comparison
+        type: string
+        required: false
+        default: ''
+      candidate_revision:
+        description: Exact candidate Manabitan commit for an alternating revision comparison
+        type: string
+        required: false
+        default: ''
+      revision_pairs:
+        description: Alternating baseline/candidate pairs (2–6)
+        type: number
+        default: 4
+      replace_active:
+        description: Cancel an older import run before starting this one
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-benchmark
+  cancel-in-progress: ${{ inputs.replace_active }}
+
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CXX: g++-14
+      CC: gcc-14
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Validate explicit benchmark request
+        id: request
+        run: node scripts/benchmark-request.mjs
+      - name: Install harness and build prerequisites
+        run: |
+          npm ci --ignore-scripts
+          sudo apt-get update
+          sudo apt-get install --yes g++-14 gcc-14 cmake ninja-build unzip
+          npx playwright install --with-deps chromium
+      - name: Install pinned Firefox and geckodriver
+        if: steps.request.outputs.browser == 'firefox' && steps.request.outputs.projects != 'hoshidicts'
+        run: |
+          npx playwright install-deps firefox
+          node scripts/install-firefox.mjs "$RUNNER_TEMP/benchmark-runtimes"
+      - name: Install pinned Emscripten for OwOtan
+        if: steps.request.outputs.projects == 'all' || steps.request.outputs.projects == 'owotan'
+        run: |
+          git init "$RUNNER_TEMP/emsdk"
+          git -C "$RUNNER_TEMP/emsdk" remote add origin https://github.com/emscripten-core/emsdk.git
+          git -C "$RUNNER_TEMP/emsdk" fetch --depth=1 origin 1693ce7359fc9694f198694f902a2cc061239b86
+          git -C "$RUNNER_TEMP/emsdk" checkout --detach FETCH_HEAD
+          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.0
+          "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.0
+      - name: Validate the harness and static page
+        env:
+          SITE_SCREENSHOTS: ${{ runner.temp }}/site-fixture-checks
+        run: |
+          npm run check
+          node site/browser-check.mjs
+      - name: Build engines and run the selected comparison
+        env:
+          DATASET: ${{ steps.request.outputs.dataset }}
+          PROJECTS: ${{ steps.request.outputs.projects }}
+          ITERATIONS: ${{ steps.request.outputs.iterations }}
+          BROWSER: ${{ steps.request.outputs.browser }}
+          SMOKE: ${{ steps.request.outputs.smoke }}
+          MANABITAN_REVISION: ${{ steps.request.outputs.manabitanRevision }}
+          BASELINE_REVISION: ${{ steps.request.outputs.baselineRevision }}
+          CANDIDATE_REVISION: ${{ steps.request.outputs.candidateRevision }}
+          REVISION_PAIRS: ${{ steps.request.outputs.revisionPairs }}
+        run: |
+          # Upstream build logs and traces stay on the disposable runner.
+          exec >"$RUNNER_TEMP/benchmark.log" 2>&1
+          if [ -f "$RUNNER_TEMP/emsdk/emsdk_env.sh" ]; then
+            source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          fi
+          project_args=()
+          if [ "$PROJECTS" != all ]; then project_args+=(--projects "$PROJECTS"); fi
+          smoke_args=()
+          if [ "$SMOKE" = true ]; then smoke_args+=(--smoke); fi
+          revision_args=()
+          if [ -n "$MANABITAN_REVISION" ]; then revision_args+=(--manabitan-revision "$MANABITAN_REVISION"); fi
+          if [ -n "$BASELINE_REVISION" ]; then
+            if [ "$PROJECTS" != manabitan ] || [ "$BROWSER" != chromium ] || [ "$SMOKE" != true ]; then
+              echo "Revision pair request did not resolve to Manabitan Chromium smoke measurements." >&2
+              exit 2
+            fi
+            for pair in $(seq 1 "$REVISION_PAIRS"); do
+              if (( pair % 2 == 1 )); then variants=(baseline candidate); else variants=(candidate baseline); fi
+              for variant in "${variants[@]}"; do
+                if [ "$variant" = baseline ]; then revision="$BASELINE_REVISION"; else revision="$CANDIDATE_REVISION"; fi
+                echo "Revision pair $pair/$REVISION_PAIRS: $variant at ${revision:0:12}"
+                node bench/cli.mjs run --projects manabitan --browser chromium --dataset "$DATASET" --smoke --iterations 1 --manabitan-revision "$revision" --cache-dir "$RUNNER_TEMP/revision-pair-cache" --label "GitHub-hosted Ubuntu 24.04" --contributor "GitHub Actions" --virtualization virtual-machine --output-dir artifacts
+              done
+            done
+          else
+            node bench/cli.mjs doctor "${project_args[@]}" --browser "$BROWSER"
+            node bench/cli.mjs run "${project_args[@]}" "${smoke_args[@]}" "${revision_args[@]}" --browser "$BROWSER" --dataset "$DATASET" --iterations "$ITERATIONS" --label "GitHub-hosted Ubuntu 24.04" --contributor "GitHub Actions" --virtualization virtual-machine
+          fi
+      - name: Verify evidence and summarize measurements
+        run: |
+          node scripts/stage-artifacts.mjs
+          cd "$RUNNER_TEMP/public-benchmark"
+          node "$GITHUB_WORKSPACE/scripts/run-summary.mjs" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify and summarize alternating revision pairs
+        if: inputs.baseline_revision != ''
+        env:
+          BASELINE_REVISION: ${{ inputs.baseline_revision }}
+          CANDIDATE_REVISION: ${{ inputs.candidate_revision }}
+          REVISION_PAIRS: ${{ inputs.revision_pairs }}
+          DATASET: ${{ inputs.dataset }}
+        run: |
+          cd "$RUNNER_TEMP/public-benchmark"
+          node "$GITHUB_WORKSPACE/scripts/revision-pair-summary.mjs" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload verified results and projected companions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: import-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/public-benchmark/artifacts/*.json
+          if-no-files-found: error
+          retention-days: 14

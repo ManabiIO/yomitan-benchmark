@@ -1,0 +1,28 @@
+{
+  "name": "yomitan-benchmarks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:site:browser": "node site/browser-check.mjs",
+    "preview:capture": "node site/capture.mjs",
+    "validate": "node scripts/validate.mjs",
+    "verify:evidence": "node scripts/verify-evidence.mjs",
+    "build": "node scripts/build-site.mjs",
+    "check": "npm run validate && npm test && npm run build",
+    "bench": "node bench/cli.mjs",
+    "serve": "python3 -m http.server 4173 --directory dist"
+  },
+  "dependencies": {
+    "ajv": "8.17.1"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1",
+    "selenium-webdriver": "4.53.0"
+  }
+}

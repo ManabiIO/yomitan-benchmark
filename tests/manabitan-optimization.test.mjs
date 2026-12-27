@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { installManabitanOptimizationWaiter, observeManabitanStorage } from '../bench/adapters/manabitan-optimization.mjs'
+import { maintenanceReceiptRevisions } from '../lib/manabitan-maintenance.mjs'
+
+const projects = JSON.parse(await readFile(new URL('../bench/projects.json', import.meta.url), 'utf8'))
+const revision = projects.find(project => project.id === 'manabitan').revision
+const legacyRevision = '67d2f09380ba42b75d699249bdacda90766807b8'
+const waiterKey = '__yomitanBenchmarkWaitForManabitanOptimization'
+
+function install(t, sourceRevision) {
+  installManabitanOptimizationWaiter(sourceRevision)
+  t.after(() => { delete globalThis[waiterKey] })
+  return globalThis[waiterKey]
+}
+
+test('a successful content lookup does not certify optimization completion or trigger a warmup', async t => {
+  const verify = install(t, legacyRevision)
+  const params = { text: '日本', details: {}, optionsContext: { index: 0 } }
+  const result = { dictionaryEntries: [{ headwords: [{ term: '日本' }] }] }
+  let requests = 0
+  const response = await verify(async (action, request) => {
+    requests++
+    assert.equal(action, 'termsFind')
+    assert.equal(request, params)
+    return result
+  }, params)
+  assert.equal(requests, 1)
+  assert.deepEqual(response, {
+    result, optimizationUnavailableReason: 'Manabitan production does not expose completion and outcome for queued lookup warming and refresh retries.',
+  })
+})
+
+test('an unreviewed revision leaves timing and verification available but cannot publish storage', async t => {
+  const verify = install(t, 'unknown')
+  const response = await verify(async () => ({}), { text: '日本' })
+  assert.match(response.optimizationUnavailableReason, /has not been verified/)
+  await assert.rejects(verify(async () => { throw new Error('runtime unavailable') }, {}), /runtime unavailable/)
+})
+
+const ready = {
+  dictionaryTitle: 'JMdict', generationId: 'generation-1',
+  strategyVersion: 'fastcover-f18-level3-16k-w64k-v3-raw-entry', phase: 'completed',
+  indexReady: true, backendPending: false, workerPending: false, lookupWarmError: null,
+}
+const params = { dictionaryTitle: 'JMdict', generationId: 'generation-1', pollMs: 1, timeoutMs: 1000 }
+
+test('the selected Manabitan source stays pinned to production while development receipts remain reviewed', () => {
+  assert.equal(revision, legacyRevision)
+  assert.equal(maintenanceReceiptRevisions.has(revision), false)
+  assert.equal(maintenanceReceiptRevisions.has('cbad99f4c8c46ec3a6e324b2311e9d398da929ae'), true)
+  assert.equal(maintenanceReceiptRevisions.has('5cc93d53921ba8ffb6a5dd0a2d1b95285d97d29b'), true)
+  assert.equal(maintenanceReceiptRevisions.has('80cb3f13bdebea8db1b47a00b89665c4cbf6020a'), true)
+  assert.equal(maintenanceReceiptRevisions.has('d5d0f655600a0fcf9156814d53e2f4d9e1375be0'), true)
+  assert.equal(maintenanceReceiptRevisions.has('e50297c5bbdb2e24f994f9140587cfea0ca8372a'), true)
+  assert.equal(maintenanceReceiptRevisions.has('2de4e473ac71afb978c5c88010d84db61a1ad127'), true)
+  assert.equal(maintenanceReceiptRevisions.has('06c0f6bc1abecd8d627ea0be8c727fc0ba29635b'), true)
+  assert.equal(maintenanceReceiptRevisions.has('bc79e8443015c7679eb48f528023edf1b555018e'), true)
+  assert.equal(maintenanceReceiptRevisions.has('f9d01f9ddb4672ffec3ea594b157f14358e755f9'), true)
+  assert.equal(maintenanceReceiptRevisions.has('94d4f1fd82306ecaea7e833884c8f9224796f166'), true)
+  assert.equal(maintenanceReceiptRevisions.has('8b18a3067bfbe03e75ad916b5af24825f82b3fdb'), true)
+  assert.equal(maintenanceReceiptRevisions.has('226999136c4db231f4c22a77035abc16c27bc267'), true)
+  assert.equal(maintenanceReceiptRevisions.has('6a2a6acbee4b6bc76b93c7cbdfed04eae20baa50'), true)
+  assert.equal(maintenanceReceiptRevisions.has('75c3579f73ef5ebeaafb3e43f52969f45f263c85'), true)
+  assert.equal(maintenanceReceiptRevisions.has('19765954b12c851e393a0b710c19efabdd0b2acf'), true)
+  assert.equal(maintenanceReceiptRevisions.has('dc48dc538551bdf06ce6541bf8cf8f69aea6ad2a'), true)
+  assert.equal(maintenanceReceiptRevisions.has('c0c9bd8d3aac9cca6e4cb75e163a686e0090b363'), true)
+  assert.equal(maintenanceReceiptRevisions.has('0b6ac793d4f068329e9e32722e16c5aa920f5b38'), true)
+  assert.equal(maintenanceReceiptRevisions.has('d4c46a99af0c120b245f84d3bcb19ecc63d0273b'), true)
+  assert.equal(maintenanceReceiptRevisions.has('ee0692463d5b2133baa33b4e110fde4c07eba6f0'), true)
+  assert.equal(maintenanceReceiptRevisions.has('2f262db5317cd9a7d65c1bd4b3acd4799c36f684'), true)
+  assert.equal(maintenanceReceiptRevisions.has('e5a63bf3934e9d54b2db2b6c7e13a6b53198692e'), true)
+  assert.equal(maintenanceReceiptRevisions.has('4aecc94def08d37b67031fdd30cacbf714893a89'), true)
+  assert.equal(maintenanceReceiptRevisions.has('bcee2c4b03080634b3c7401e2868ee4b18a8aae9'), true)
+  assert.equal(maintenanceReceiptRevisions.has('fd72ae0cfc211b38d7e4253f2417d9a66e146641'), true)
+  assert.equal(maintenanceReceiptRevisions.has('dafc020e9a50cacc47c0e0937ae14cddd740fba2'), true)
+  assert.equal(maintenanceReceiptRevisions.has('fe0455bfecc9bdaeece68a8748d72f4fbe57099c'), true)
+  assert.equal(maintenanceReceiptRevisions.has('6b308664e8690bcff04d4b8f8724810eb818c008'), true)
+  assert.equal(maintenanceReceiptRevisions.has('a73f66d9935c390d21d467addcf87318d5d13f13'), true)
+  assert.equal(maintenanceReceiptRevisions.has('ca516950ed6918d1f158f8ff5001120e9046f331'), true)
+  assert.equal(maintenanceReceiptRevisions.has('5a3107a04819c2e7b98c343c60f8667b00525507'), true)
+  assert.equal(maintenanceReceiptRevisions.has('1e4c397c40add3310f1eec8a4bb208e0fa43ed7f'), true)
+  assert.equal(maintenanceReceiptRevisions.has('82ae821a1f262a7df9cb8a225ef7330cdeecb32f'), true)
+  assert.equal(maintenanceReceiptRevisions.has('b6de155eadd354796c6267c39b1bc4bcfab5fdef'), true)
+})
+
+test('settled storage requires the receipt before and after byte observation', async () => {
+  const pending = { ...ready, backendPending: true }
+  const statuses = [pending, ready, pending, ready, ready]
+  const events = []
+  const observation = await observeManabitanStorage({ ...params,
+    readStatus: () => { events.push('status'); return statuses.shift() },
+    settleBytes: () => { events.push('bytes'); return { value: { originStorageBytes: 30 } } },
+  })
+  assert.deepEqual(events, ['status', 'status', 'bytes', 'status', 'status', 'bytes', 'status'])
+  assert.deepEqual(observation.receipt, ready)
+  assert.equal(observation.value.originStorageBytes, 30)
+})
+
+test('storage rejects a replaced generation, a failed maintenance job and a stalled RPC', async () => {
+  for (const [status, message] of [
+    [{ ...ready, generationId: 'replacement' }, /generation changed/],
+    [{ ...ready, phase: 'failed' }, /maintenance failed/],
+    [{ ...ready, lookupWarmError: 'failed' }, /maintenance failed/],
+    [new Promise(() => {}), /timed out/],
+  ]) {
+    await assert.rejects(observeManabitanStorage({ ...params, timeoutMs: 25,
+      readStatus: () => status, settleBytes: () => assert.fail('Read bytes without a receipt'),
+    }), message)
+  }
+})
+
+test('a timed-out observation preserves the last optimizer phase for diagnosis', async () => {
+  await assert.rejects(observeManabitanStorage({ ...params, timeoutMs: 25,
+    readStatus: () => ({ ...ready, phase: 'recompress', workerPending: true }),
+    settleBytes: () => assert.fail('Read bytes before recompression finished'),
+  }), /timed out .*phase=recompress.*workerPending=true/)
+})
+
+test('new durable checkpoints allow slow work to finish before both storage checks', async () => {
+  let elapsed = 0
+  let byteReads = 0
+  const steps = [
+    { ...ready, phase: 'discover', workerPending: true, checkpointVersion: 694 },
+    { ...ready, phase: 'discover', workerPending: true, checkpointVersion: 697 },
+    { ...ready, checkpointVersion: 929 },
+    { ...ready, checkpointVersion: 929 },
+  ]
+  const result = await observeManabitanStorage({ ...params, timeoutMs: 100, pollMs: 0, now: () => elapsed,
+    readStatus() { elapsed += 42; return steps.shift() },
+    settleBytes() { ++byteReads; return { value: 123 } },
+  })
+  assert.equal(result.receipt.checkpointVersion, 929)
+  assert.equal(result.value, 123)
+  assert.equal(byteReads, 1)
+  assert.equal(steps.length, 0)
+})
+
+test('unqualified observations cannot renew the original timeout', async () => {
+  const discovering = { ...ready, phase: 'discover', workerPending: true }
+  for (const observation of [
+    {}, {checkpointVersion: 4}, {checkpointVersion: 2}, {checkpointVersion: -1}, {checkpointVersion: 5.1},
+    {checkpointVersion: 99, dictionaryTitle: 'Different'}, {checkpointVersion: 99, strategyVersion: 'old'},
+    {checkpointVersion: 99, phase: 'deferred'}, {checkpointVersion: 99, phase: null},
+  ]) {
+    let elapsed = 0
+    let reads = 0
+    await assert.rejects(observeManabitanStorage({ ...params, timeoutMs: 100, pollMs: 0, now: () => elapsed,
+      readStatus() {
+        elapsed += 35
+        return { ...discovering, ...(++reads === 1 ? {checkpointVersion: 4} : observation) }
+      },
+      settleBytes: () => assert.fail('Unfinished job was accepted'),
+    }), /timed out .*highestCheckpoint=4/)
+    assert.equal(reads, 3)
+  }
+})
+
+test('steady progress is bounded by the absolute observation limit', async () => {
+  let elapsed = 0
+  await assert.rejects(observeManabitanStorage({ ...params, timeoutMs: 100, pollMs: 0, now: () => elapsed,
+    readStatus() { elapsed += 40; return { ...ready, phase: 'recompress', workerPending: true, checkpointVersion: elapsed } },
+    settleBytes: () => assert.fail('Unfinished job was accepted'),
+  }), /timed out .*highestCheckpoint=280/)
+  assert.equal(elapsed, 320)
+})
