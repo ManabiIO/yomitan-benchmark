@@ -4,7 +4,7 @@ Compare [HoshiDicts C++](https://github.com/Manhhao/hoshidicts), [Yomitan](https
 
 Each measured import starts with a fresh client or database and a five-second settling period. The first query is 遠. Every import counts. The harness checks definitions against the archive and repeats the lookup after restart. It reports settled storage growth only where the adapter can establish it.
 
-[Methodology](docs/methodology.md) · [Dataset sources and terms](docs/datasets.md) · [Engine revisions](bench/projects.json)
+[Benchmark results](https://manabiio.github.io/yomitan-benchmark/) · [Methodology](docs/methodology.md) · [Dataset sources and terms](docs/datasets.md) · [Engine revisions](bench/projects.json)
 
 ## Check the suite
 
