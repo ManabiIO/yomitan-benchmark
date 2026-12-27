@@ -3,7 +3,7 @@
     "id": "hoshidicts",
     "name": "HoshiDicts C++",
     "repository": "https://github.com/Manhhao/hoshidicts",
-    "revision": "34074bdfabd46f18195fc085cd56659871a12cd9",
+    "revision": "ad0d7038f1e89495f40f9856d0a87c2c4577187f",
     "branch": "main",
     "kind": "native",
     "license": "GPL-3.0"
