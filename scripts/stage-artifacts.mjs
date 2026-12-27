@@ -32,7 +32,14 @@ export function publicPair(run, evidence, { sha, runId }) {
 
 export async function stage(input, destination, identity) {
   if (!(await lstat(input)).isDirectory()) throw new Error('Expected an artifact directory')
-  const names = await readdir(input)
+  // The CLI retires each completed checkpoint but keeps the directory for
+  // subsequent runs. An interrupted checkpoint must still block staging.
+  const entries = await readdir(input, { withFileTypes: true })
+  const checkpoints = entries.find(entry => entry.name === 'checkpoints')
+  if (checkpoints && (!checkpoints.isDirectory() || (await readdir(join(input, checkpoints.name))).length)) {
+    throw new Error('Expected an empty checkpoint directory')
+  }
+  const names = entries.filter(entry => entry !== checkpoints).map(entry => entry.name)
   const files = names.filter(name => name.endsWith('.json') && !name.endsWith('.evidence.json'))
   if (!files.length || names.length !== 2 * files.length) throw new Error('Expected only result and evidence pairs')
   const pairs = []
