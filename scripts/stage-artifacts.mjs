@@ -4,18 +4,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readJsonFile } from '../lib/json-file.mjs'
 import { validatePublicationFormat } from '../lib/results.mjs'
-import { evidenceForPublication, verifyEvidence } from './verify-evidence.mjs'
-
-function checkStrings(value) {
-  if (value && typeof value === 'object') {
-    for (const [key, child] of Object.entries(value)) {
-      checkStrings(key)
-      checkStrings(child)
-    }
-  } else if (typeof value === 'string' && /(?:^|[\s"'=:(])(?:\/(?!\/)|~\/|\.\.?\/|[a-z]:[\\/])|\\\\|[\r\n]|(?:github_pat_|gh[pousr]_|-----BEGIN .*PRIVATE KEY|bearer\s|https?:\/\/[^/\s]*@)/i.test(value)) {
-    throw new Error('Unexpected path, credential or multiline value in public output')
-  }
-}
+import { preparePublicEvidence } from './public-evidence.mjs'
 
 export function publicPair(run, evidence, { sha, runId }) {
   validatePublicationFormat(run)
@@ -23,11 +12,7 @@ export function publicPair(run, evidence, { sha, runId }) {
   if (run.source.suiteCommit !== sha || run.source.workflowUrl !== url || run.contributor.kind !== 'github-actions') {
     throw new Error('Result does not belong to this hosted run')
   }
-  if (!verifyEvidence(run, evidence).complete) throw new Error('Incomplete runs remain local')
-  const projected = evidenceForPublication(evidence)
-  if (!verifyEvidence(run, projected).complete) throw new Error('Incomplete projected evidence')
-  checkStrings([run, projected])
-  return [run, projected]
+  return [run, preparePublicEvidence(run, evidence, { hosted: true })]
 }
 
 export async function stage(input, destination, identity) {

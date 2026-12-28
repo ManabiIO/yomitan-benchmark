@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readJsonFile } from '../lib/json-file.mjs'
 import { loadResults, validatePublicationFormat } from '../lib/results.mjs'
-import { verifyEvidence } from './verify-evidence.mjs'
+import { preparePublicEvidence } from './public-evidence.mjs'
 
 export async function loadPublishedResults(directory, { onEvidence } = {}) {
   const runs = await loadResults(directory)
@@ -19,13 +19,16 @@ export async function loadPublishedResults(directory, { onEvidence } = {}) {
     if (error.code === 'ENOENT' && !runs.length) return runs
     throw error
   }
+  if (names.some(name => name !== '.gitkeep' && !name.endsWith('.json'))) {
+    throw new Error('Unexpected entry in results. Keep only result and evidence JSON files.')
+  }
   const verified = new Set()
   for (const name of names.filter(name => name.endsWith(suffix)).sort()) {
     const run = byId.get(name.slice(0, -suffix.length))
     if (!run) throw new Error(`${name}: missing companion result`)
     try {
       const { value } = await readJsonFile(join(directory, name), { limit: 16 * 1024 * 1024, label: 'Evidence' })
-      verifyEvidence(run, value)
+      preparePublicEvidence(run, value, { requireProjected: true })
       onEvidence?.(run, value)
       verified.add(run.id)
     } catch (error) {

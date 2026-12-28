@@ -123,6 +123,34 @@ test('submit rejects historical protocols and workflows outside the public repos
   assert.deepEqual(await resultFiles(files), [id + '.evidence.json', id + '.json'])
 })
 
+test('submit cannot preserve shadowed metadata in otherwise valid result bytes', async t => {
+  const files = await workspace(t)
+  const { run, evidence } = fixture()
+  run.hardware.label = 'Lab: "Desktop"'
+  await writeFixture(files, { run, evidence })
+  const json = JSON.stringify(run)
+  const shadowed = json.replace('"label":', '"la\\u0062el":"/private/first-value","label":')
+  assert.deepEqual(JSON.parse(shadowed), run)
+  await writeFile(files.input, shadowed)
+  await assert.rejects(submit(files), error => /unique keys/.test(error.stderr) && !error.stderr.includes('first-value'))
+  assert.deepEqual(await resultFiles(files), [])
+  await writeFile(files.input, json)
+  await submit(files)
+  assert.equal(await readFile(files.destination, 'utf8'), json)
+})
+
+test('submit rejects private metadata before writing either public file', async t => {
+  const files = await workspace(t)
+  for (const label of ['Workstation /Users/example/private', 'Bearer example-token', 'C:\\Users\\example']) {
+    const { run, evidence } = fixture()
+    run.hardware.label = label
+    await writeFixture(files, { run, evidence })
+    await assert.rejects(submit(files), error =>
+      error.code === 1 && /Unexpected path, credential/.test(error.stderr) && !error.stderr.includes(label))
+    assert.deepEqual(await resultFiles(files), [])
+  }
+})
+
 test('submit requires a verified version 5 companion for every result', async t => {
   const files = await workspace(t)
   const { run, evidence } = fixture()

@@ -95,11 +95,9 @@ async function main() {
     const evidencePath = inputPath.slice(0, -5) + '.evidence.json'
     const evidenceOptions = { limit: 16 * 1024 * 1024, label: 'Evidence' }
     const evidence = await readJsonFile(evidencePath, evidenceOptions)
-    const { evidenceForPublication, verifyEvidence } = await import('../scripts/verify-evidence.mjs')
-    if (!verifyEvidence(run, evidence.value).publishable) throw new Error('Evidence does not qualify this run for submission')
-    const publishedEvidence = JSON.stringify(evidenceForPublication(evidence.value)) + '\n'
+    const { preparePublicEvidence } = await import('../scripts/public-evidence.mjs')
+    const publishedEvidence = JSON.stringify(preparePublicEvidence(run, evidence.value)) + '\n'
     if (Buffer.byteLength(publishedEvidence) > evidenceOptions.limit) throw new Error('Published evidence exceeds its size limit')
-    verifyEvidence(run, JSON.parse(publishedEvidence))
     const resultsDirectory = join(root, 'results')
     const destination = join(resultsDirectory, `${run.id}.json`)
     const evidenceDestination = join(resultsDirectory, `${run.id}.evidence.json`)

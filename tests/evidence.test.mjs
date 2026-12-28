@@ -386,11 +386,21 @@ test('a published measured Manabitan result needs a valid retained sidecar', asy
   const evidenceFile = path.join(directory, `${run.id}.evidence.json`)
   await writeFile(resultFile, JSON.stringify(run))
   await assert.rejects(loadPublishedResults(directory), /requires a verified companion evidence file/)
-  await writeFile(evidenceFile, JSON.stringify(evidence))
+  await writeFile(evidenceFile, JSON.stringify({ ...evidence, localDirectory: '/private/example' }))
+  await assert.rejects(loadPublishedResults(directory), /local fields/)
+  await writeFile(evidenceFile, JSON.stringify(evidenceForPublication(evidence)))
   assert.deepEqual(await loadPublishedResults(directory), [run])
+  await writeFile(resultFile, JSON.stringify({ ...run, hardware: { ...run.hardware, label: 'Laptop /Users/example' } }))
+  await assert.rejects(loadPublishedResults(directory), /Unexpected path/)
+  await writeFile(resultFile, JSON.stringify(run))
   evidence.samples[0].validation.maintenanceObservation.afterRestart.workerPending = true
   await writeFile(evidenceFile, JSON.stringify(evidence))
   await assert.rejects(loadPublishedResults(directory), /restarted maintenance receipt/)
+  evidence.samples[0].validation.maintenanceObservation.afterRestart.workerPending = false
+  await writeFile(evidenceFile, JSON.stringify(evidenceForPublication(evidence)))
+  const extra = path.join(directory, 'build.log')
+  await writeFile(extra, 'local diagnostics')
+  await assert.rejects(loadPublishedResults(directory), /Unexpected entry/)
 })
 
 test('historical paired JMnedict evidence still verifies its original 大阪府 probe and warm-up', () => {
