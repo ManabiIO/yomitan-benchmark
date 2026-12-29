@@ -109,6 +109,7 @@ test('the selected Manabitan source stays pinned to production while development
   assert.equal(maintenanceReceiptRevisions.has('02ff67ebc34cf06db5e85d23aa8ca3075d3980a6'), true)
   assert.equal(maintenanceReceiptRevisions.has('31e40e12f92bea7659bb357aa0fcb23a9ce8823e'), true)
   assert.equal(maintenanceReceiptRevisions.has('fd93f06b8c60cf0e51f16795c0720a3a165d6d93'), true)
+  assert.equal(maintenanceReceiptRevisions.has('8f9742e6aef4e09802bb4b5f663442c0a9a57ca6'), true)
 })
 
 test('settled storage requires the receipt before and after byte observation', async () => {
