@@ -110,6 +110,7 @@ test('the selected Manabitan source stays pinned to production while development
   assert.equal(maintenanceReceiptRevisions.has('769ceca6505b7c873378eab4c9fa54a31a8a2765'), true)
   assert.equal(maintenanceReceiptRevisions.has('f668de2c990776e756cce504f478feecb523a5ec'), true)
   assert.equal(maintenanceReceiptRevisions.has('e0b87a520ef74ab04a95a9615f9d19fe69aeb087'), true)
+  assert.equal(maintenanceReceiptRevisions.has('3ed04520fc86fab6fc0ccc4f37008536509e05c4'), true)
   assert.equal(maintenanceReceiptRevisions.has('88f0825edc0be9948a0a846df188af860244ab80'), true)
   assert.equal(maintenanceReceiptRevisions.has('1456dfd1da00ea565bc377d8b20bbfd8030f6853'), true)
   assert.equal(maintenanceReceiptRevisions.has('ffea648575839712cff718c404cc00270b443fbe'), true)
